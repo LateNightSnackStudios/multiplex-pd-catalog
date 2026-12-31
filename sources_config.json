@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "archive_org_pd",
+      "label": "Noxx",
+      "name": "Internet Archive Public Domain Movies",
+      "type": "custom_feed",
+      "url": "https://noxx.gg/",
+      "priority": 1,
+      "enabled": true,
+      "max_items": 200
+    },
+    {
+      "id": "wikimedia_pd",
+      "label": "Vega Moviez",
+      "name": "Wikimedia Commons Public Domain Films",
+      "type": "custom_feed",
+      "url": "https://vegamoviez.im/",
+      "priority": 2,
+      "enabled": true,
+      "max_items": 200
+    },
+    {
+      "id": "primewire_sh0d",
+      "label": "Primewire",
+      "name": "Primewire",
+      "type": "custom_feed",
+      "url": "https://primewire.mov/home",
+      "priority": 3,
+      "enabled": true,
+      "max_items": 200
+    },
+    {
+      "id": "best_series_w5wr",
+      "label": "Best Series",
+      "name": "Best Series",
+      "type": "custom_feed",
+      "url": "https://bstsrs.in/",
+      "priority": 4,
+      "enabled": true,
+      "max_items": 200
+    },
+    {
+      "id": "vid_source_wyjs",
+      "label": "Vid Source",
+      "name": "Vid Source",
+      "type": "custom_feed",
+      "url": "https://vidsrc.ca/",
+      "priority": 5,
+      "enabled": true,
+      "max_items": 200
+    }
+  ],
+  "quest_filter": {
+    "require_direct_mp4": true,
+    "exclude_incompatible_codecs": true,
+    "prefer_web_h264_aac": true,
+    "max_file_size_mb": null,
+    "max_duration_minutes": null
+  },
+  "grouping": {
+    "enabled": true,
+    "match_by": "tmdb_id_then_title_year",
+    "max_sources_per_movie": 5
+  }
+}

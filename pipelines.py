@@ -195,8 +195,17 @@ def evaluate_quest_compatibility(
 
 
 class MultiplexEnrichPipeline:
-    def open_spider(self, spider):
-        self.config = load_sources_config()
+    def __init__(self, crawler=None):
+        self.crawler = crawler
+
+    @classmethod
+    def from_crawler(cls, crawler):
+        return cls(crawler=crawler)
+
+    def open_spider(self):
+        spider = self.crawler.spider if self.crawler else None
+        config_path = getattr(spider, "config_path", "sources_config.json") if spider else "sources_config.json"
+        self.config = load_sources_config(config_path)
         self.quest_filter = self.config.get("quest_filter", {})
         self.grouping = self.config.get("grouping", {})
         self.tmdb_token = os.getenv("TMDB_API_TOKEN", "").strip()
@@ -338,7 +347,7 @@ class MultiplexEnrichPipeline:
         self.tmdb_cache[cache_key] = meta
         return meta
 
-    def process_item(self, item, spider):
+    def process_item(self, item):
         url = item["video_url"]
         source_name = item.get("source_name") or item.get("source") or "Source"
         source_priority = int(item.get("source_priority", 99))
@@ -433,7 +442,7 @@ class MultiplexEnrichPipeline:
         suffix = f" ({quality_tag})" if quality_tag else ""
         return f"Source {index} · {clean_name}{suffix}"
 
-    def close_spider(self, spider):
+    def close_spider(self):
         rows = self.db.execute("""
             SELECT video_url, id, media_type, title, year, category, runtime,
                    overview, poster_url, backdrop_url, trailer_url, has_trailer,

@@ -22,13 +22,14 @@ class PublicDomainFilmSpider(scrapy.Spider):
         },
     }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, config_path="sources_config.json", *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.sources_config = load_sources_config()
+        self.config_path = config_path
+        self.sources_config = load_sources_config(self.config_path)
         self.quest_filter = self.sources_config.get("quest_filter", {})
         self._yielded_per_source = {}
 
-    def start_requests(self):
+    async def start(self):
         sources = [
             s for s in self.sources_config.get("sources", [])
             if s.get("enabled", True) and s.get("url")
@@ -52,6 +53,15 @@ class PublicDomainFilmSpider(scrapy.Spider):
                 yield scrapy.Request(src["url"], callback=self.parse_archive_search, meta=meta)
             else:
                 yield scrapy.Request(src["url"], callback=self.parse_custom_feed, meta=meta)
+
+    def _source_meta(self, meta: dict) -> dict:
+        return {
+            "source_id": meta["source_id"],
+            "source_name": meta["source_name"],
+            "source_priority": meta["source_priority"],
+            "source_url": meta["source_url"],
+            "max_items": meta.get("max_items"),
+        }
 
     def _can_emit(self, source_id: str, max_items) -> bool:
         if max_items is None:
@@ -118,7 +128,7 @@ class PublicDomainFilmSpider(scrapy.Spider):
         cont = data.get("continue", {}).get("gcmcontinue")
         if cont and self._can_emit(source_id, max_items):
             next_url = meta["source_url"] + f"&gcmcontinue={cont}"
-            yield scrapy.Request(next_url, callback=self.parse_wikimedia, meta=meta)
+            yield scrapy.Request(next_url, callback=self.parse_wikimedia, meta=self._source_meta(meta))
 
     # ---------------- Internet Archive ----------------
 
@@ -135,7 +145,7 @@ class PublicDomainFilmSpider(scrapy.Spider):
             identifier = doc.get("identifier")
             if not identifier:
                 continue
-            item_meta = dict(meta)
+            item_meta = self._source_meta(meta)
             item_meta["ia_identifier"] = identifier
             item_meta["ia_title"] = doc.get("title", identifier)
             item_meta["ia_year"] = doc.get("year")

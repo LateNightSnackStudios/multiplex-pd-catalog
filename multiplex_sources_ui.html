@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multiplex Catalog — Sources & Quest Filter Config</title>
+  <style>
+    :root {
+      --bg: #0c0e12;
+      --panel: #14171f;
+      --card: #1a1e28;
+      --border: #2a3040;
+      --text: #e8ecf4;
+      --muted: #98a2b3;
+      --accent: #d4a64a;
+      --accent-hover: #e6ba5c;
+      --ok: #2ecc71;
+      --err: #e74c3c;
+      --code-bg: #0b0d11;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    aside {
+      width: 280px; background: var(--panel); border-right: 1px solid var(--border);
+      padding: 20px; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0;
+      display: flex; flex-direction: column;
+    }
+    .brand { font-size: 1.15rem; font-weight: 800; color: var(--accent); letter-spacing: 0.5px; margin-bottom: 4px; }
+    .brand-sub { font-size: 0.78rem; color: var(--muted); margin-bottom: 18px; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+    .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .stat-val { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px;
+      cursor: pointer; font-size: 0.88rem; color: var(--muted); margin-bottom: 4px;
+      border: 1px solid transparent; text-decoration: none;
+    }
+    .nav-item:hover { background: var(--card); color: var(--text); border-color: var(--border); }
+    .nav-dot {
+      width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; flex-shrink: 0;
+      color: var(--accent); font-weight: 700;
+    }
+    .sidebar-actions { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+
+    /* Main */
+    main { flex: 1; padding: 28px 36px 64px; max-width: 980px; }
+    h1 { margin: 0 0 8px; font-size: 1.6rem; color: var(--accent); }
+    h2 { margin: 28px 0 10px; font-size: 1.15rem; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    p.lead { margin: 0 0 20px; color: var(--muted); font-size: 0.94rem; line-height: 1.5; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
+    label.field-label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 4px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%; padding: 9px 11px; border-radius: 6px; border: 1px solid var(--border);
+      background: #0b0d11; color: var(--text); font-size: 0.88rem;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus { outline: none; border-color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1.2fr 1fr 110px; gap: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    button {
+      padding: 8px 13px; border-radius: 6px; border: 1px solid var(--border);
+      background: #232836; color: var(--text); cursor: pointer; font-size: 0.84rem; font-weight: 600;
+    }
+    button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #111; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { color: #ff8a80; border-color: #4a2626; background: #261619; }
+    .btn-danger:hover { border-color: var(--err); color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+
+    /* Source item cards */
+    .source-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .source-item {
+      background: #131720; border: 1px solid var(--border); border-radius: 9px; padding: 14px;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+    .source-item.disabled { opacity: 0.55; }
+    .source-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .source-title-wrap { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--border); background: #0b0d11; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .badge-prio { color: var(--ok); border-color: #214a34; background: #0f2118; }
+
+    /* Checkboxes */
+    .check-row {
+      display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; padding: 11px 13px;
+      background: #131720; border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+    }
+    .check-row:hover { border-color: #3a4258; }
+    .check-row input[type="checkbox"] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--ok); cursor: pointer; flex-shrink: 0; }
+    .check-title { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+    .check-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    /* Code box */
+    .code-box { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 12px 0; background: var(--code-bg); }
+    .code-head {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #141821; border-bottom: 1px solid var(--border); padding: 7px 12px;
+      font-size: 0.82rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    pre {
+      margin: 0; padding: 14px; overflow-x: auto; font-size: 0.8rem; line-height: 1.45;
+      color: #dbe2ef; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 360px;
+    }
+    .inline-code { background: #0b0d11; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); font-family: monospace; font-size: 0.85em; }
+    .status { font-size: 0.82rem; min-height: 1.2em; margin-top: 6px; }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+  </style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">MULTIPLEX SOURCES</div>
+  <div class="brand-sub">Multi-Source &amp; Quest Filter Config</div>
+
+  <div class="stat-grid">
+    <div class="stat-box">
+      <div class="stat-val" id="statEnabled">0</div>
+      <div class="stat-lbl">Active Sources</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statMaxSrc">5</div>
+      <div class="stat-lbl">Max / Movie</div>
+    </div>
+  </div>
+
+  <a class="nav-item" href="#sec-sources"><span class="nav-dot">1</span><span>Source Manager</span></a>
+  <a class="nav-item" href="#sec-quest"><span class="nav-dot">2</span><span>Quest Compatibility</span></a>
+  <a class="nav-item" href="#sec-grouping"><span class="nav-dot">3</span><span>Multi-Source Grouping</span></a>
+  <a class="nav-item" href="#sec-export"><span class="nav-dot">4</span><span>Preview &amp; Export</span></a>
+
+  <div class="sidebar-actions">
+    <button type="button" class="btn-primary" onclick="downloadConfig()">Download sources_config.json</button>
+    <button type="button" onclick="document.getElementById('importFile').click()">Import sources_config.json</button>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importConfig(event)" />
+    <button type="button" onclick="resetDefaults()">Reset to Defaults</button>
+    <div id="draftStatus" class="status ok"></div>
+  </div>
+</aside>
+
+<main>
+  <h1>Sources &amp; Quest Compatibility Config</h1>
+  <p class="lead">
+    Configure scraping sources, Quest/Android/iOS playback filters, and Stremio-style multi-source grouping.
+    Draft changes auto-save to <span class="inline-code">localStorage</span>. Export <span class="inline-code">sources_config.json</span>
+    into <span class="inline-code">C:\Users\Byron\MultiplexCatalog\</span> for <span class="inline-code">spider.py</span> and <span class="inline-code">pipelines.py</span>.
+  </p>
+
+  <!-- SECTION 1: SOURCE MANAGER -->
+  <section id="sec-sources">
+    <h2>1. Source Manager</h2>
+    <div class="card">
+      <div class="muted">Quick-add a preset or add your own custom URL / RSS / JSON feed below. Lower priority number = tried first (Source 1).</div>
+      <div class="preset-row">
+        <button type="button" onclick="addPreset('internet_archive')">+ Internet Archive (Public Domain Movies)</button>
+        <button type="button" onclick="addPreset('wikimedia')">+ Wikimedia Commons (Public Domain Films)</button>
+        <button type="button" onclick="addPreset('custom_feed')">+ Custom URL / RSS / JSON Feed</button>
+      </div>
+
+      <div id="sourceList" class="source-list"></div>
+
+      <div class="divider"></div>
+      <strong style="font-size:0.92rem;">Add Custom Source</strong>
+      <div class="grid-3">
+        <div>
+          <label class="field-label" for="newLabel">Display Label</label>
+          <input type="text" id="newLabel" placeholder="e.g. Archive.org, PublicDomainFlix" />
+        </div>
+        <div>
+          <label class="field-label" for="newType">Source Type</label>
+          <select id="newType">
+            <option value="custom_feed">Custom URL / RSS / JSON Feed</option>
+            <option value="internet_archive">Internet Archive API</option>
+            <option value="wikimedia">Wikimedia Commons API</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="newPriority">Priority</label>
+          <input type="number" id="newPriority" min="1" max="99" value="3" />
+        </div>
+      </div>
+      <label class="field-label" for="newUrl">Source URL / RSS / JSON Feed URL</label>
+      <div class="row">
+        <input type="text" id="newUrl" style="flex:1" placeholder="https://example.com/public-domain-feed.json (or .rss / .xml)" />
+        <button type="button" class="btn-primary" onclick="addCustomSource()">Add Source</button>
+      </div>
+      <div id="addSourceStatus" class="status"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: QUEST / CROSS-PLATFORM COMPATIBILITY FILTER -->
+  <section id="sec-quest">
+    <h2>2. Quest / Cross-Platform Compatibility Filter</h2>
+    <div class="card">
+      <label class="check-row" style="margin-top:0">
+        <input type="checkbox" id="qRequireMp4" onchange="syncFromInputs()" />
+        <div>
+          <div class="check-title">Require direct .mp4 links (Quest/Android/iOS)</div>
+          <div class="check-desc">Drops non-MP4 streams (such as .webm or .ogv) that fail on Meta Quest / Android VRChat decoders.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="qExcludeBad" onchange="syncFromInputs()" />
+        <div>
+          <div class="check-title">Exclude MKV, AVI, WMV, and AV1/HEVC-tagged files</div>
+          <div class="check-desc">Filters out incompatible containers and codec tags (mkv, avi, wmv, av1, av01, hevc, h265, x265).</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="qPreferH264" onchange="syncFromInputs()" />
+        <div>
+          <div class="check-title">Prefer 720p/1080p web-optimized / H.264 + AAC streams</div>
+          <div class="check-desc">Ranks 720p/1080p H.264 + AAC / MPEG4 web streams ahead of oversized raw masters or low-res rips.</div>
+        </div>
+      </label>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <label class="field-label" for="qMaxSize">Max File Size in MB (optional — blank = no limit)</label>
+          <input type="number" id="qMaxSize" min="1" step="50" placeholder="e.g. 2500" oninput="syncFromInputs()" />
+        </div>
+        <div>
+          <label class="field-label" for="qMaxDuration">Max Duration in Minutes (optional — blank = no limit)</label>
+          <input type="number" id="qMaxDuration" min="1" step="5" placeholder="e.g. 180" oninput="syncFromInputs()" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: MULTI-SOURCE GROUPING -->
+  <section id="sec-grouping">
+    <h2>3. Multi-Source Grouping (Stremio-style)</h2>
+    <div class="card">
+      <label class="check-row" style="margin-top:0">
+        <input type="checkbox" id="gEnabled" onchange="syncFromInputs()" />
+        <div>
+          <div class="check-title">Group duplicate movies under one card with Source 1 / Source 2 selector</div>
+          <div class="check-desc">Merges identical movies discovered across different sites into one catalog card with a prioritized <span class="inline-code">sources</span> array.</div>
+        </div>
+      </label>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <label class="field-label" for="gMatchBy">Match Duplicates By</label>
+          <select id="gMatchBy" onchange="syncFromInputs()">
+            <option value="tmdb_id_then_title_year">TMDb ID (primary) + normalized Title + Year (fallback)</option>
+            <option value="title_year_only">Normalized Title + Year only</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="gMaxSources">Max Sources per Movie (ordered by priority / Quest compatibility)</label>
+          <input type="number" id="gMaxSources" min="1" max="20" value="5" oninput="syncFromInputs()" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: PREVIEW & EXPORT -->
+  <section id="sec-export">
+    <h2>4. Live Preview &amp; Export</h2>
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <span class="muted">Save this file as <span class="inline-code">sources_config.json</span> inside <span class="inline-code">C:\Users\Byron\MultiplexCatalog\</span>.</span>
+        <div class="row">
+          <button type="button" class="btn-sm" onclick="copyJson(this)">Copy JSON</button>
+          <button type="button" class="btn-primary btn-sm" onclick="downloadConfig()">Download sources_config.json</button>
+        </div>
+      </div>
+      <div class="code-box">
+        <div class="code-head"><span>sources_config.json</span><span id="jsonBytes">0 bytes</span></div>
+        <pre id="jsonPreview"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const STORAGE_KEY = "mx_sources_config_v1";
+
+  const PRESETS = {
+    internet_archive: {
+      id: "archive_org_pd",
+      label: "Archive.org",
+      name: "Internet Archive Public Domain Movies",
+      type: "internet_archive",
+      url: "https://archive.org/advancedsearch.php?q=collection%3Afeature_films+AND+mediatype%3Amovies&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&fl%5B%5D=downloads&sort%5B%5D=downloads+desc&rows=50&page=1&output=json",
+      priority: 1,
+      enabled: true,
+      max_items: 50
+    },
+    wikimedia: {
+      id: "wikimedia_pd",
+      label: "Wikimedia",
+      name: "Wikimedia Commons Public Domain Films",
+      type: "wikimedia",
+      url: "https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle=Category:Public_domain_films&gcmtype=file&gcmlimit=50&prop=imageinfo&iiprop=url|mime|size&format=json",
+      priority: 2,
+      enabled: true,
+      max_items: 100
+    },
+    custom_feed: {
+      id: "custom_feed",
+      label: "Custom Feed",
+      name: "Custom URL / RSS / JSON Feed",
+      type: "custom_feed",
+      url: "https://example.com/feed.json",
+      priority: 3,
+      enabled: true,
+      max_items: 50
+    }
+  };
+
+  function makeDefaultConfig() {
+    return {
+      version: 1,
+      sources: [
+        JSON.parse(JSON.stringify(PRESETS.internet_archive)),
+        JSON.parse(JSON.stringify(PRESETS.wikimedia))
+      ],
+      quest_filter: {
+        require_direct_mp4: true,
+        exclude_incompatible_codecs: true,
+        prefer_web_h264_aac: true,
+        max_file_size_mb: null,
+        max_duration_minutes: null
+      },
+      grouping: {
+        enabled: true,
+        match_by: "tmdb_id_then_title_year",
+        max_sources_per_movie: 5
+      }
+    };
+  }
+
+  let config = makeDefaultConfig();
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function persistDraft(msg) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    const el = document.getElementById("draftStatus");
+    el.textContent = msg || "Draft saved to localStorage.";
+    el.className = "status ok";
+  }
+
+  function renderSources() {
+    const container = document.getElementById("sourceList");
+    if (!config.sources.length) {
+      container.innerHTML = `<div class="muted" style="padding:10px 0;">No sources configured. Add a preset or custom feed below.</div>`;
+      return;
+    }
+
+    container.innerHTML = config.sources.map((src, idx) => `
+      <div class="source-item ${src.enabled ? "" : "disabled"}">
+        <div class="source-head">
+          <div class="source-title-wrap">
+            <input type="checkbox" ${src.enabled ? "checked" : ""} onchange="updateSource(${idx}, 'enabled', this.checked)" title="Toggle source on/off" style="width:17px;height:17px;accent-color:var(--ok);cursor:pointer;" />
+            <strong>${escapeHtml(src.label || "Untitled")}</strong>
+            <span class="badge badge-prio">Priority ${Number(src.priority) || (idx + 1)}</span>
+            <span class="badge">${escapeHtml(src.type)}</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn-sm" onclick="moveSource(${idx}, -1)" ${idx === 0 ? "disabled" : ""} title="Move up">↑</button>
+            <button type="button" class="btn-sm" onclick="moveSource(${idx}, 1)" ${idx === config.sources.length - 1 ? "disabled" : ""} title="Move down">↓</button>
+            <button type="button" class="btn-sm btn-danger" onclick="removeSource(${idx})">Remove</button>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label class="field-label">Display Label</label>
+            <input type="text" value="${escapeHtml(src.label)}" oninput="updateSource(${idx}, 'label', this.value)" />
+          </div>
+          <div>
+            <label class="field-label">Type</label>
+            <select onchange="updateSource(${idx}, 'type', this.value)">
+              <option value="internet_archive" ${src.type === "internet_archive" ? "selected" : ""}>Internet Archive API</option>
+              <option value="wikimedia" ${src.type === "wikimedia" ? "selected" : ""}>Wikimedia Commons API</option>
+              <option value="custom_feed" ${src.type === "custom_feed" ? "selected" : ""}>Custom URL / RSS / JSON Feed</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Priority</label>
+            <input type="number" min="1" max="99" value="${Number(src.priority) || (idx + 1)}" oninput="updateSource(${idx}, 'priority', parseInt(this.value || '1', 10))" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Source URL / Feed Endpoint</label>
+            <input type="text" value="${escapeHtml(src.url)}" oninput="updateSource(${idx}, 'url', this.value)" />
+          </div>
+          <div>
+            <label class="field-label">Max Items to Crawl (optional)</label>
+            <input type="number" min="1" max="1000" value="${src.max_items ?? ""}" placeholder="50" oninput="updateSource(${idx}, 'max_items', this.value ? parseInt(this.value, 10) : null)" />
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderFilterAndGroupingInputs() {
+    document.getElementById("qRequireMp4").checked = !!config.quest_filter.require_direct_mp4;
+    document.getElementById("qExcludeBad").checked = !!config.quest_filter.exclude_incompatible_codecs;
+    document.getElementById("qPreferH264").checked = !!config.quest_filter.prefer_web_h264_aac;
+    document.getElementById("qMaxSize").value = config.quest_filter.max_file_size_mb ?? "";
+    document.getElementById("qMaxDuration").value = config.quest_filter.max_duration_minutes ?? "";
+
+    document.getElementById("gEnabled").checked = !!config.grouping.enabled;
+    document.getElementById("gMatchBy").value = config.grouping.match_by || "tmdb_id_then_title_year";
+    document.getElementById("gMaxSources").value = config.grouping.max_sources_per_movie ?? 5;
+  }
+
+  function renderPreviewAndStats() {
+    const enabledCount = config.sources.filter(s => s.enabled).length;
+    document.getElementById("statEnabled").textContent = enabledCount;
+    document.getElementById("statMaxSrc").textContent = config.grouping.enabled ? (config.grouping.max_sources_per_movie || 5) : "1 (off)";
+
+    const json = JSON.stringify(config, null, 2);
+    document.getElementById("jsonPreview").textContent = json;
+    document.getElementById("jsonBytes").textContent = `${json.length} bytes`;
+  }
+
+  function renderAll(saveMsg) {
+    renderSources();
+    renderFilterAndGroupingInputs();
+    renderPreviewAndStats();
+    persistDraft(saveMsg);
+  }
+
+  function updateSource(idx, key, val) {
+    if (!config.sources[idx]) return;
+    config.sources[idx][key] = val;
+    if (key === "enabled" || key === "type") renderSources();
+    renderPreviewAndStats();
+    persistDraft("Draft saved to localStorage.");
+  }
+
+  function moveSource(idx, delta) {
+    const target = idx + delta;
+    if (target < 0 || target >= config.sources.length) return;
+    const temp = config.sources[idx];
+    config.sources[idx] = config.sources[target];
+    config.sources[target] = temp;
+    // Re-assign sequential priorities to reflect new order cleanly
+    config.sources.forEach((s, i) => { s.priority = i + 1; });
+    renderAll("Reordered sources & saved draft.");
+  }
+
+  function removeSource(idx) {
+    config.sources.splice(idx, 1);
+    renderAll("Removed source & saved draft.");
+  }
+
+  function addPreset(key) {
+    const tpl = PRESETS[key];
+    if (!tpl) return;
+    const copy = JSON.parse(JSON.stringify(tpl));
+    copy.id = `${tpl.id}_${Date.now().toString(36).slice(-4)}`;
+    copy.priority = config.sources.length + 1;
+    config.sources.push(copy);
+    renderAll(`Added preset "${copy.label}".`);
+  }
+
+  function addCustomSource() {
+    const label = document.getElementById("newLabel").value.trim();
+    const type = document.getElementById("newType").value;
+    const priority = Math.max(1, parseInt(document.getElementById("newPriority").value || String(config.sources.length + 1), 10));
+    const url = document.getElementById("newUrl").value.trim();
+    const status = document.getElementById("addSourceStatus");
+
+    if (!label || !url) {
+      status.textContent = "Enter both a Display Label and a Source URL.";
+      status.className = "status err";
+      return;
+    }
+
+    const id = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") + "_" + Date.now().toString(36).slice(-4);
+    config.sources.push({
+      id,
+      label,
+      name: label,
+      type,
+      url,
+      priority,
+      enabled: true,
+      max_items: 50
+    });
+    config.sources.sort((a, b) => (a.priority || 99) - (b.priority || 99));
+    document.getElementById("newLabel").value = "";
+    document.getElementById("newUrl").value = "";
+    document.getElementById("newPriority").value = config.sources.length + 1;
+    status.textContent = `Added "${label}".`;
+    status.className = "status ok";
+    renderAll(`Added "${label}" & saved draft.`);
+  }
+
+  function syncFromInputs() {
+    const sizeVal = document.getElementById("qMaxSize").value.trim();
+    const durVal = document.getElementById("qMaxDuration").value.trim();
+    const maxSrcVal = parseInt(document.getElementById("gMaxSources").value || "5", 10);
+
+    config.quest_filter = {
+      require_direct_mp4: document.getElementById("qRequireMp4").checked,
+      exclude_incompatible_codecs: document.getElementById("qExcludeBad").checked,
+      prefer_web_h264_aac: document.getElementById("qPreferH264").checked,
+      max_file_size_mb: sizeVal ? Math.max(1, Number(sizeVal)) : null,
+      max_duration_minutes: durVal ? Math.max(1, Number(durVal)) : null
+    };
+    config.grouping = {
+      enabled: document.getElementById("gEnabled").checked,
+      match_by: document.getElementById("gMatchBy").value,
+      max_sources_per_movie: Math.min(20, Math.max(1, isNaN(maxSrcVal) ? 5 : maxSrcVal))
+    };
+
+    renderPreviewAndStats();
+    persistDraft("Draft saved to localStorage.");
+  }
+
+  function downloadConfig() {
+    const json = JSON.stringify(config, null, 2) + "\n";
+    const blob = new Blob([json], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "sources_config.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    persistDraft("Exported sources_config.json.");
+  }
+
+  function copyJson(btn) {
+    navigator.clipboard.writeText(JSON.stringify(config, null, 2)).then(() => {
+      const old = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    });
+  }
+
+  function importConfig(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        const def = makeDefaultConfig();
+        config = {
+          version: parsed.version || 1,
+          sources: Array.isArray(parsed.sources) ? parsed.sources : def.sources,
+          quest_filter: { ...def.quest_filter, ...(parsed.quest_filter || {}) },
+          grouping: { ...def.grouping, ...(parsed.grouping || {}) }
+        };
+        renderAll(`Imported ${file.name}.`);
+      } catch (err) {
+        const el = document.getElementById("draftStatus");
+        el.textContent = "Invalid JSON file.";
+        el.className = "status err";
+      }
+      event.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function resetDefaults() {
+    config = makeDefaultConfig();
+    renderAll("Reset to default config.");
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const def = makeDefaultConfig();
+        config = {
+          version: parsed.version || 1,
+          sources: Array.isArray(parsed.sources) ? parsed.sources : def.sources,
+          quest_filter: { ...def.quest_filter, ...(parsed.quest_filter || {}) },
+          grouping: { ...def.grouping, ...(parsed.grouping || {}) }
+        };
+      }
+    } catch (_) {
+      config = makeDefaultConfig();
+    }
+    renderAll("Loaded draft from localStorage.");
+  });
+</script>
+</body>
+</html>
